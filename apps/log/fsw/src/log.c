@@ -31,6 +31,7 @@
 #include "log_dispatch.h"
 #include "log_tbl.h"
 #include "log_version.h"
+#include <cfe_evs_msgids.h>
 
 /*
 ** global data
@@ -47,9 +48,10 @@ void LOG_Main(void)
     CFE_Status_t     status;
     CFE_SB_Buffer_t *SBBufPtr;
 
+    printf("[LOG] Main Started\n"); fflush(stdout);
     /*
     ** Create the first Performance Log entry
-    */
+     */
     CFE_ES_PerfLogEntry(LOG_PERF_ID);
 
     /*
@@ -60,14 +62,19 @@ void LOG_Main(void)
     status = LOG_Init();
     if (status != CFE_SUCCESS)
     {
+        printf("[LOG] Init Failed! RC=0x%08lX. Exiting...\n", (unsigned long)status);
+        fflush(stdout);
         LOG_Data.RunStatus = CFE_ES_RunStatus_APP_ERROR;
     }
 
+    printf("[LOG] Entering RunLoop. PipeID=0x%08lX\n", (unsigned long)LOG_Data.CommandPipe);
+    fflush(stdout);
     /*
     ** Log Runloop
     */
     while (CFE_ES_RunLoop(&LOG_Data.RunStatus) == true)
     {
+        printf("[LOG] Waiting for message...\n"); fflush(stdout);
         /*
         ** Performance Log Exit Stamp
         */
@@ -76,6 +83,8 @@ void LOG_Main(void)
         /* Pend on receipt of command packet */
         status = CFE_SB_ReceiveBuffer(&SBBufPtr, LOG_Data.CommandPipe, CFE_SB_PEND_FOREVER);
 
+        printf("[LOG] Message Received! Status=0x%08lX\n", (unsigned long)status);
+        fflush(stdout);
         /*
         ** Performance Log Entry Stamp
         */
@@ -156,6 +165,18 @@ CFE_Status_t LOG_Init(void)
             CFE_EVS_SendEvent(LOG_SUB_HK_ERR_EID, CFE_EVS_EventType_ERROR,
                               "Log: Error Subscribing to HK request, RC = 0x%08lX", (unsigned long)status);
         }
+    }
+
+    if (status == CFE_SUCCESS)
+    {
+        /*
+        ** Subscribe to message ID
+        */
+        status = CFE_SB_Subscribe(CFE_SB_ValueToMsgId(CFE_EVS_LONG_EVENT_MSG_MID), LOG_Data.CommandPipe);
+        if (status != CFE_SUCCESS)
+        {
+            CFE_EVS_SendEvent(LOG_MID_ERR_EID, CFE_EVS_EventType_ERROR,
+                              "Log: Error Subscribing to Commands, RC = 0x%08lX", (unsigned long)status);        }
     }
 
     if (status == CFE_SUCCESS)

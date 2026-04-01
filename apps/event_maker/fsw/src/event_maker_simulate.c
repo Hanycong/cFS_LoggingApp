@@ -137,7 +137,7 @@ void EVENT_MAKER_SimulateEvents(void)
         return;
     }
 
-    while (1) {
+    while (0) {
         Status = OS_BinSemTake(EventState.EventSem);
         if (Status != OS_SUCCESS) {
             CFE_EVS_SendEvent(EVENT_MAKER_SEM_ERR_EID, CFE_EVS_EventType_ERROR, "Event Maker: Error taking binary semaphore, RC = 0x%08lX", (unsigned long)Status);
